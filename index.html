@@ -1,0 +1,1084 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>i2t | Sistema de Gestión de Pedidos de Almuerzo</title>
+  <!-- Bootstrap 5.3 CSS -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <!-- Bootstrap Icons -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+  <!-- Google Fonts: Inter -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root{
+      --i2t-blue:#0A2F4A;
+      --i2t-blue-2:#12395A;
+      --i2t-blue-light:#1A4A7A;
+      --i2t-accent:#0EA5E9;
+      --i2t-green:#16A34A;
+      --i2t-green-light:#DCFCE7;
+      --gris-bg:#F1F5F9;
+      --gris-card:#F8FAFC;
+      --gris-borde:#E2E8F0;
+      --texto:#0F172A;
+      --texto-muted:#64748B;
+      --radius:16px;
+    }
+    *{font-family:'Inter',sans-serif}
+    body{background:var(--gris-bg); color:var(--texto)}
+    /* ===== DEV TOOL ===== */
+    #devTool{
+      position:sticky; top:0; z-index:1030;
+      background:#0B1220; color:#E2E8F0;
+      border-bottom:1px solid #1E293B;
+      padding:10px 16px;
+      display:flex; flex-wrap:wrap; gap:12px; align-items:center; justify-content:space-between;
+    }
+    #devTool .brand-mini{font-weight:800; letter-spacing:.5px; display:flex; align-items:center; gap:8px}
+    #devTool .brand-mini span{color:#38BDF8}
+    .role-btn{
+      border-radius:999px; font-size:.82rem; font-weight:600; padding:6px 14px;
+      border:1px solid #334155; background:#1E293B; color:#CBD5E1;
+    }
+    .role-btn.active{background:#0EA5E9; border-color:#0EA5E9; color:white; box-shadow:0 4px 12px rgba(14,165,233,.4)}
+    .role-btn:hover{color:white; border-color:#475569}
+    /* ===== PUBLIC VIEWS ===== */
+    .public-wrap{
+      min-height:calc(100vh - 56px);
+      display:flex; align-items:center; justify-content:center;
+      padding:24px; background: radial-gradient(1200px 600px at 20% -10%, #0EA5E920 0%, transparent 60%), radial-gradient(900px 500px at 90% 110%, #16A34A18 0%, transparent 60%), var(--gris-bg);
+    }
+    .auth-card{
+      background:white; border:1px solid var(--gris-borde); border-radius:20px;
+      box-shadow:0 10px 40px rgba(10,47,74,.08); overflow:hidden; max-width:980px; width:100%;
+      display:grid; grid-template-columns:1.1fr .9fr;
+    }
+    @media(max-width:768px){ .auth-card{grid-template-columns:1fr} .auth-visual{display:none !important}}
+    .auth-visual{
+      background: linear-gradient(160deg, var(--i2t-blue) 0%, #0E4A7A 55%, #0EA5E9 100%);
+      color:white; padding:32px; display:flex; flex-direction:column; justify-content:space-between; position:relative; overflow:hidden;
+    }
+    .auth-visual::after{
+      content:""; position:absolute; right:-40px; bottom:-40px; width:220px; height:220px;
+      background:rgba(255,255,255,.08); border-radius:50%;
+    }
+    .auth-form{padding:32px}
+    .form-control, .form-select{border-radius:10px; padding:10px 14px; border-color:#E2E8F0; font-size:.94rem}
+    .form-control:focus{border-color:#0EA5E9; box-shadow:0 0 0 3px rgba(14,165,233,.15)}
+    .btn-primary-i2t{background:var(--i2t-blue) !important; border-color:var(--i2t-blue) !important; color:white !important; border-radius:10px; padding:10px 18px; font-weight:600}
+    .btn-primary-i2t:hover{background:var(--i2t-blue-light) !important; border-color:var(--i2t-blue-light) !important; color:white !important}
+    .btn-primary-i2t:focus, .btn-primary-i2t:active{color:white !important; box-shadow:0 0 0 3px rgba(10,47,74,.25) !important}
+    .btn-success-i2t{background:var(--i2t-green) !important; border-color:var(--i2t-green) !important; color:white !important; border-radius:10px; font-weight:600}
+    .btn-success-i2t:hover{background:#15803D !important; border-color:#15803D !important; color:white !important}
+    /* Fix cualquier botón oscuro con texto oscuro por contraste */
+    .btn-dark, .btn-primary, [class*="btn-"][style*="background:var(--i2t-blue)"]{color:white !important}
+    /* ===== APP LAYOUT ===== */
+    #view-app{display:none; min-height:calc(100vh - 56px)}
+    #sidebar{
+      width:270px; background:var(--i2t-blue); color:#CBD5E1; flex-shrink:0;
+      display:flex; flex-direction:column; position:sticky; top:56px; height:calc(100vh - 56px); overflow-y:auto;
+    }
+    #sidebar .logo-area{padding:22px 20px 14px; border-bottom:1px solid rgba(255,255,255,.08)}
+    #sidebar .nav-section{padding:16px 12px}
+    #sidebar .nav-label{font-size:.68rem; letter-spacing:.12em; font-weight:700; color:#94A3B8; margin:14px 8px 6px; text-transform:uppercase}
+    #sidebar .nav-link{
+      color:#CBD5E1; border-radius:10px; padding:9px 12px; font-size:.88rem; font-weight:500; display:flex; align-items:center; gap:10px; margin:2px 0;
+    }
+    #sidebar .nav-link.active{background:rgba(255,255,255,.12); color:white; font-weight:600}
+    #sidebar .nav-link:hover{background:rgba(255,255,255,.08); color:white}
+    #sidebar .user-mini{margin-top:auto; padding:16px; border-top:1px solid rgba(255,255,255,.08); display:flex; gap:12px; align-items:center; background:rgba(0,0,0,.15)}
+    /* Mobile: sidebar offcanvas */
+    @media(max-width:992px){
+      #sidebar{position:fixed; left:-100%; top:56px; z-index:1040; transition:.3s; width:280px; height:calc(100vh - 56px)}
+      #sidebar.open{left:0}
+      .overlay{position:fixed; inset:56px 0 0 0; background:rgba(15,23,42,.5); z-index:1039; display:none}
+      .overlay.show{display:block}
+    }
+    /* Topbar */
+    #topbar{
+      background:white; border-bottom:1px solid var(--gris-borde); padding:14px 20px;
+      display:flex; align-items:center; justify-content:space-between; gap:12px; position:sticky; top:56px; z-index:10;
+    }
+    .breadcrumb-custom{font-size:.82rem; color:var(--texto-muted); margin:0}
+    .breadcrumb-custom span{color:var(--texto); font-weight:600}
+    .avatar{width:36px; height:36px; border-radius:50%; background:var(--i2t-blue); color:white; display:grid; place-items:center; font-weight:700; font-size:.9rem}
+    /* Cards & utils */
+    .card-i2t{border:1px solid var(--gris-borde); border-radius:16px; background:white; box-shadow:0 2px 10px rgba(15,23,42,.04)}
+    .badge-soft{border-radius:999px; padding:5px 10px; font-weight:600; font-size:.75rem}
+    .badge-success-soft{background:var(--i2t-green-light); color:#15803D; border:1px solid #BBF7D0}
+    .badge-warn-soft{background:#FEF9C3; color:#854D0E; border:1px solid #FDE68A}
+    .badge-danger-soft{background:#FEE2E2; color:#991B1B; border:1px solid #FECACA}
+    .badge-info-soft{background:#E0F2FE; color:#0C4A6E; border:1px solid #BAE6FD}
+    .kpi-card{padding:18px; display:flex; flex-direction:column; gap:8px}
+    .kpi-card .icon{width:42px; height:42px; border-radius:10px; display:grid; place-items:center; font-size:1.2rem}
+    /* Menu grid */
+    .day-card{border:2px solid var(--gris-borde); border-radius:16px; background:white; overflow:hidden; transition:.2s; height:100%}
+    .day-card.enabled:hover{border-color:#0EA5E9; box-shadow:0 8px 24px rgba(14,165,233,.12); transform:translateY(-2px)}
+    .day-card.disabled{opacity:.55; background:#F8FAFC; border-style:dashed}
+    .day-header{padding:12px 14px; display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--gris-borde)}
+    .menu-option{border:1px solid var(--gris-borde); border-radius:12px; padding:12px; cursor:pointer; transition:.15s; background:var(--gris-card)}
+    .menu-option.selected{border-color:var(--i2t-green); background:white; box-shadow:0 0 0 2px rgba(22,163,74,.12)}
+    .menu-option.selected .check{opacity:1}
+    .menu-option .check{opacity:0; color:var(--i2t-green)}
+    .menu-option.disabled{pointer-events:none; opacity:.5}
+    /* Calendar */
+    .cal-grid{display:grid; grid-template-columns:repeat(7,1fr); gap:8px}
+    .cal-day{aspect-ratio:1; border:1px solid var(--gris-borde); border-radius:12px; display:flex; flex-direction:column; align-items:center; justify-content:center; cursor:pointer; background:white; font-weight:600; position:relative; transition:.15s}
+    .cal-day:hover{border-color:#0EA5E9}
+    .cal-day.feriado{background:#FEE2E2; border-color:#FCA5A5; color:#991B1B}
+    .cal-day.feriado::after{content:"Feriado"; font-size:.6rem; font-weight:700; background:#991B1B; color:white; border-radius:999px; padding:2px 6px; position:absolute; bottom:6px}
+    .cal-day.weekend{background:#F1F5F9; color:#94A3B8; cursor:not-allowed}
+    /* Toast */
+    #toastContainer{position:fixed; right:16px; bottom:16px; z-index:1080; display:flex; flex-direction:column; gap:10px}
+    .toast-i2t{background:white; border:1px solid var(--gris-borde); border-left:4px solid var(--i2t-green); border-radius:12px; padding:14px 16px; box-shadow:0 10px 30px rgba(0,0,0,.12); min-width:300px; animation:slideIn .3s}
+    @keyframes slideIn{from{transform:translateX(100%); opacity:0} to{transform:translateX(0); opacity:1}}
+    .view-section{display:none}
+    .view-section.active{display:block; animation:fade .2s}
+    @keyframes fade{from{opacity:0; transform:translateY(4px)} to{opacity:1; transform:translateY(0)}}
+    /* scrollbar */
+    ::-webkit-scrollbar{width:6px; height:6px}
+    ::-webkit-scrollbar-thumb{background:#CBD5E1; border-radius:999px}
+  </style>
+</head>
+<body>
+
+<!-- ========== DEVELOPER TOOL / SELECTOR DE ROL ========== -->
+<div id="devTool">
+  <div class="brand-mini">
+    <i class="bi bi-tools"></i> Developer Tool <span>· i2t Prototipo</span>
+    <span class="d-none d-md-inline" style="font-weight:400; color:#94A3B8; font-size:.78rem; margin-left:8px">Cambiar rol para evaluar wireframes CU01–CU15</span>
+  </div>
+  <div class="d-flex flex-wrap gap-2 align-items-center">
+    <button class="role-btn active" data-role="public" onclick="switchRole('public')"><i class="bi bi-box-arrow-in-right me-1"></i> Público</button>
+    <button class="role-btn" data-role="empleado" onclick="switchRole('empleado')"><i class="bi bi-person me-1"></i> Empleado</button>
+    <button class="role-btn" data-role="admin" onclick="switchRole('admin')"><i class="bi bi-shield-lock me-1"></i> Administrador</button>
+    <button class="role-btn" data-role="coordinador" onclick="switchRole('coordinador')"><i class="bi bi-journal-text me-1"></i> Coordinador</button>
+    <span class="ms-2 d-none d-lg-inline" style="font-size:.75rem; color:#64748B">|</span>
+    <span id="roleBadge" class="badge bg-white text-dark border ms-lg-2" style="border-radius:999px; font-size:.72rem">Vista: Pública</span>
+  </div>
+</div>
+
+<!-- ========== VISTAS PÚBLICAS ========== -->
+<div id="view-public">
+  <div class="public-wrap">
+    <!-- LOGIN -->
+    <div id="public-login" class="auth-card">
+      <div class="auth-visual">
+        <div>
+          <div class="d-flex align-items-center gap-2 mb-4">
+            <div style="width:38px; height:38px; background:white; border-radius:10px; display:grid; place-items:center; color:var(--i2t-blue); font-weight:800">i2t</div>
+            <strong style="letter-spacing:.4px">i2t · Almuerzos</strong>
+            <span class="badge bg-white text-dark ms-2" style="border-radius:999px; font-size:.65rem">CU02</span>
+          </div>
+          <h2 class="fw-bold" style="line-height:1.1">Gestión de<br>Pedidos de<br>Almuerzo</h2>
+          <p class="mt-3" style="opacity:.85; font-size:.92rem">Sistema híbrido para coordinar asistencia y menús semanales con Aromas Light. Rápido, limpio y corporativo.</p>
+          <ul class="list-unstyled mt-4" style="font-size:.85rem; opacity:.9">
+            <li class="mb-2"><i class="bi bi-check-circle me-2"></i>Plazo límite: Jueves 12:00 hs</li>
+            <li class="mb-2"><i class="bi bi-check-circle me-2"></i>Menú A / Menú B por día presencial</li>
+            <li><i class="bi bi-check-circle me-2"></i>Roles: Empleado · Admin · Coordinador</li>
+          </ul>
+        </div>
+        <div class="mt-4" style="background:rgba(255,255,255,.12); border-radius:12px; padding:14px; backdrop-filter:blur(6px)">
+          <div class="d-flex gap-3 align-items-center">
+            <img src="https://i.pravatar.cc/100?img=12" class="rounded-circle" width="44" height="44" alt="">
+            <div style="font-size:.82rem">
+              <strong>Plato del día — Miércoles</strong><br>
+              <span style="opacity:.85">Milanesa de pollo + ensalada + fruta — Menú A</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="auth-form">
+        <div class="text-end d-lg-none mb-3"><span class="badge badge-info-soft">i2t · CU02 Login</span></div>
+        <h4 class="fw-bold mb-1">Bienvenido de nuevo</h4>
+        <p class="text-muted" style="font-size:.88rem">Ingresá con tu correo institucional <strong>@i2t.com.ar</strong></p>
+        <form onsubmit="handleLogin(event)" class="mt-4">
+          <div class="mb-3">
+            <label class="form-label fw-semibold" style="font-size:.85rem">Correo institucional</label>
+            <div class="input-group">
+              <span class="input-group-text bg-white"><i class="bi bi-envelope"></i></span>
+              <input type="email" class="form-control" placeholder="nombre@i2t.com.ar" value="lucia.fernandez@i2t.com.ar" required>
+            </div>
+            <div class="form-text" style="font-size:.75rem">Solo dominios @i2t.com.ar permitidos (validación visual)</div>
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold" style="font-size:.85rem">Contraseña</label>
+            <div class="input-group">
+              <span class="input-group-text bg-white"><i class="bi bi-lock"></i></span>
+              <input type="password" class="form-control" id="loginPass" value="123456" required>
+              <button class="btn btn-outline-secondary" type="button" onclick="togglePass('loginPass')"><i class="bi bi-eye"></i></button>
+            </div>
+          </div>
+          <div class="d-flex justify-content-between align-items-center mb-4">
+            <div class="form-check">
+              <input class="form-check-input" type="checkbox" id="remember"><label class="form-check-label" for="remember" style="font-size:.84rem">Recordarme</label>
+            </div>
+            <a href="#" data-bs-toggle="modal" data-bs-target="#recuperoModal" style="font-size:.84rem; text-decoration:none">¿Olvidaste tu contraseña?</a>
+          </div>
+          <button type="submit" class="btn btn-primary-i2t w-100"><i class="bi bi-box-arrow-in-right me-2"></i>Ingresar</button>
+          <div class="text-center mt-3" style="font-size:.85rem">¿No tenés cuenta? <a href="#" onclick="showPublic('registro'); return false;" style="font-weight:600; text-decoration:none">Registrate acá</a></div>
+          <div class="alert alert-light border mt-4" style="font-size:.78rem; border-radius:12px">
+            <strong><i class="bi bi-info-circle me-1"></i> Demo rápida:</strong> Ingresá con cualquier @i2t.com.ar. Luego usá el selector superior para cambiar de rol sin re-loguear.
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- REGISTRO -->
+    <div id="public-registro" class="auth-card" style="display:none">
+      <div class="auth-visual">
+        <div>
+          <div class="d-flex align-items-center gap-2 mb-4">
+            <div style="width:38px; height:38px; background:white; border-radius:10px; display:grid; place-items:center; color:var(--i2t-blue); font-weight:800">i2t</div>
+            <strong>i2t · Registro</strong>
+            <span class="badge bg-white text-dark ms-2" style="border-radius:999px; font-size:.65rem">CU01</span>
+          </div>
+          <h2 class="fw-bold">Creá tu cuenta</h2>
+          <p class="mt-2" style="opacity:.85; font-size:.9rem">Validación visual de dominio y confirmación inmediata. Sin backend, simulado en memoria.</p>
+        </div>
+        <div style="font-size:.82rem; opacity:.9; background:rgba(255,255,255,.1); padding:12px; border-radius:12px">
+          <i class="bi bi-shield-check me-2"></i> Tus datos quedan simulados en esta sesión. Ideal para demo académica CU01–CU03.
+        </div>
+      </div>
+      <div class="auth-form">
+        <h4 class="fw-bold mb-1">Registro (CU01)</h4>
+        <p class="text-muted" style="font-size:.85rem">Completá tus datos institucionales</p>
+        <form onsubmit="handleRegistro(event)" class="mt-3">
+          <div class="mb-3">
+            <label class="form-label fw-semibold" style="font-size:.85rem">Nombre completo</label>
+            <input type="text" class="form-control" placeholder="Ej: Lucía Fernández" required>
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold" style="font-size:.85rem">Correo institucional</label>
+            <input type="email" class="form-control" placeholder="nombre@i2t.com.ar" required pattern=".*@i2t\.com\.ar">
+          </div>
+          <div class="row g-3 mb-3">
+            <div class="col-6">
+              <label class="form-label fw-semibold" style="font-size:.85rem">Contraseña</label>
+              <input type="password" class="form-control" placeholder="Mín. 6 caracteres" required>
+            </div>
+            <div class="col-6">
+              <label class="form-label fw-semibold" style="font-size:.85rem">Confirmar</label>
+              <input type="password" class="form-control" placeholder="Repetir" required>
+            </div>
+          </div>
+          <div class="form-check mb-3">
+            <input class="form-check-input" type="checkbox" required id="terms">
+            <label class="form-check-label" for="terms" style="font-size:.82rem">Acepto términos y uso de datos internos i2t</label>
+          </div>
+          <button type="submit" class="btn btn-success-i2t w-100 text-white"><i class="bi bi-person-plus me-2"></i>Registrarme</button>
+          <div class="text-center mt-3" style="font-size:.85rem"><a href="#" onclick="showPublic('login'); return false;" style="text-decoration:none; font-weight:600"><i class="bi bi-arrow-left me-1"></i>Volver al login</a></div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ========== APP AUTENTICADA ========== -->
+<div id="view-app">
+  <div id="sidebar">
+    <div class="logo-area">
+      <div class="d-flex align-items-center gap-2">
+        <div style="width:36px; height:36px; background:white; border-radius:10px; display:grid; place-items:center; color:var(--i2t-blue); font-weight:800; font-size:.95rem">i2t</div>
+        <div>
+          <div style="font-weight:800; line-height:1; color:white">i2t Almuerzos</div>
+          <div style="font-size:.72rem; color:#94A3B8">Gestión Pedidos · 2026</div>
+        </div>
+        <span id="sidebarRoleBadge" class="badge ms-auto" style="background:#0EA5E9; font-size:.62rem">EMPLEADO</span>
+      </div>
+    </div>
+
+    <!-- NAV EMPLEADO -->
+    <div id="nav-empleado" class="nav-section">
+      <div class="nav-label">Empleado</div>
+      <a href="#" class="nav-link active" data-view="empleado-dashboard" onclick="navigateTo('empleado-dashboard', this); return false;"><i class="bi bi-house"></i> Dashboard</a>
+      <a href="#" class="nav-link" data-view="empleado-asistencia" onclick="navigateTo('empleado-asistencia', this); return false;"><i class="bi bi-calendar-check"></i> Mi Asistencia <span class="badge bg-white text-dark ms-auto" style="font-size:.65rem">CU04</span></a>
+      <a href="#" class="nav-link" data-view="empleado-pedido" onclick="navigateTo('empleado-pedido', this); return false;"><i class="bi bi-bag-check"></i> Pedido Semanal <span class="badge bg-success ms-auto">CU05-06</span></a>
+      <a href="#" class="nav-link" data-view="empleado-historial" onclick="navigateTo('empleado-historial', this); return false;"><i class="bi bi-clock-history"></i> Historial</a>
+      <a href="#" class="nav-link" data-view="empleado-perfil" onclick="navigateTo('empleado-perfil', this); return false;"><i class="bi bi-person-circle"></i> Mi Perfil <span class="badge bg-white text-dark ms-auto" style="font-size:.65rem">CU03</span></a>
+    </div>
+    <!-- NAV ADMIN -->
+    <div id="nav-admin" class="nav-section" style="display:none">
+      <div class="nav-label">Administración</div>
+      <a href="#" class="nav-link" data-view="admin-dashboard" onclick="navigateTo('admin-dashboard', this); return false;"><i class="bi bi-speedometer2"></i> Dashboard Admin</a>
+      <a href="#" class="nav-link" data-view="admin-usuarios" onclick="navigateTo('admin-usuarios', this); return false;"><i class="bi bi-people"></i> Gestión Usuarios <span class="badge bg-warning text-dark ms-auto" style="font-size:.65rem">CU12</span></a>
+    </div>
+    <!-- NAV COORDINADOR -->
+    <div id="nav-coord" class="nav-section" style="display:none">
+      <div class="nav-label">Coordinación</div>
+      <a href="#" class="nav-link" data-view="coord-dashboard" onclick="navigateTo('coord-dashboard', this); return false;"><i class="bi bi-columns-gap"></i> Dashboard</a>
+      <a href="#" class="nav-link" data-view="coord-menu" onclick="navigateTo('coord-menu', this); return false;"><i class="bi bi-cup-hot"></i> Menú Semanal <span class="badge bg-info ms-auto" style="font-size:.65rem">CU13</span></a>
+      <a href="#" class="nav-link" data-view="coord-feriados" onclick="navigateTo('coord-feriados', this); return false;"><i class="bi bi-calendar-x"></i> Feriados <span class="badge bg-white text-dark ms-auto" style="font-size:.65rem">CU14</span></a>
+      <a href="#" class="nav-link" data-view="coord-pedidos" onclick="navigateTo('coord-pedidos', this); return false;"><i class="bi bi-card-list"></i> Pedidos del Día <span class="badge bg-success ms-auto" style="font-size:.65rem">CU15</span></a>
+    </div>
+
+    <div class="user-mini">
+      <img src="https://i.pravatar.cc/100?img=32" width="36" height="36" class="rounded-circle" alt="">
+      <div style="line-height:1.2">
+        <div style="font-size:.84rem; font-weight:600; color:white" id="sidebarUserName">Lucía Fernández</div>
+        <div style="font-size:.72rem; color:#94A3B8" id="sidebarUserMail">lucia.fernandez@i2t.com.ar</div>
+      </div>
+      <button class="btn btn-sm ms-auto" style="background:rgba(255,255,255,.12); color:white; border-radius:8px" onclick="switchRole('public')" title="Cerrar sesión"><i class="bi bi-box-arrow-right"></i></button>
+    </div>
+  </div>
+  <div class="overlay" id="overlay" onclick="toggleSidebar()"></div>
+
+  <!-- MAIN -->
+  <div style="flex:1; min-width:0; display:flex; flex-direction:column">
+    <div id="topbar">
+      <div class="d-flex align-items-center gap-3">
+        <button class="btn btn-outline-secondary d-lg-none" onclick="toggleSidebar()"><i class="bi bi-list"></i></button>
+        <div>
+          <p class="breadcrumb-custom" id="breadcrumb">Inicio <span id="breadcrumbCurrent">/ Dashboard</span></p>
+          <h5 class="mb-0 fw-bold" id="pageTitle" style="font-size:1.05rem">Bienvenida, Lucía</h5>
+        </div>
+      </div>
+      <div class="d-flex align-items-center gap-2">
+        <span class="d-none d-md-inline badge badge-warn-soft"><i class="bi bi-clock me-1"></i> Plazo: Jueves 12:00</span>
+        <button class="btn btn-light border position-relative" onclick="showToast('Tienes 1 pedido pendiente de confirmación','info')"><i class="bi bi-bell"></i><span class="position-absolute top-0 start-100 translate-middle p-1 bg-danger border border-light rounded-circle"></span></button>
+        <div class="avatar d-none d-sm-grid">LF</div>
+      </div>
+    </div>
+
+    <main class="p-3 p-md-4" style="flex:1">
+
+      <!-- ================= EMPLEADO: DASHBOARD ================= -->
+      <section id="empleado-dashboard" class="view-section active">
+        <div class="row g-3 mb-4">
+          <div class="col-lg-8">
+            <div class="card-i2t p-3 p-md-4 h-100" style="background:linear-gradient(135deg, white 0%, #F8FAFC 100%)">
+              <div class="d-flex flex-wrap justify-content-between gap-3 align-items-start">
+                <div>
+                  <span class="badge badge-success-soft mb-2"><i class="bi bi-check-circle me-1"></i> Plazo activo</span>
+                  <h4 class="fw-bold mb-1">Hola, Lucía — ¿qué comemos esta semana?</h4>
+                  <p class="text-muted mb-3" style="font-size:.88rem">Confirmá tu asistencia y elegí tu menú antes del <strong>Jueves 12:00</strong>. Solo días presenciales habilitan pedido.</p>
+                  <div class="d-flex flex-wrap gap-2">
+                    <button class="btn btn-primary-i2t btn-sm" onclick="navigateTo('empleado-asistencia')"><i class="bi bi-calendar-check me-1"></i> Configurar asistencia</button>
+                    <button class="btn btn-outline-secondary btn-sm" onclick="navigateTo('empleado-pedido')"><i class="bi bi-bag me-1"></i> Ir a pedido semanal</button>
+                  </div>
+                </div>
+                <div class="text-center p-3" style="background:var(--gris-card); border-radius:14px; border:1px solid var(--gris-borde); min-width:160px">
+                  <div style="font-size:.7rem; letter-spacing:.08em; font-weight:700; color:var(--texto-muted)">ESTADO SEMANA</div>
+                  <div id="dashEstadoBadge" class="badge badge-warn-soft mt-2" style="font-size:.8rem">Pendiente</div>
+                  <div style="font-size:.75rem; color:var(--texto-muted)" class="mt-1" id="dashEstadoDesc">Falta confirmar</div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="col-lg-4">
+            <div class="card-i2t p-3 h-100">
+              <div class="d-flex align-items-center gap-2 mb-3">
+                <div style="width:36px; height:36px; background:#FEF3C7; border-radius:10px; display:grid; place-items:center"><i class="bi bi-cup-hot" style="color:#92400E"></i></div>
+                <div>
+                  <div style="font-weight:700; font-size:.9rem">Plato del día</div>
+                  <div style="font-size:.75rem; color:var(--texto-muted)">Miércoles · Aromas Light</div>
+                </div>
+                <span class="badge bg-dark ms-auto" style="border-radius:999px; font-size:.65rem">HOY</span>
+              </div>
+              <div class="d-flex gap-2 mb-2">
+                <span class="badge badge-success-soft">Menú A</span><span class="badge badge-info-soft">Menú B</span>
+              </div>
+              <div style="font-size:.88rem; line-height:1.5">
+                <strong>Menú A:</strong> Milanesa de pollo a la plancha + ensalada mixta + fruta.<br>
+                <strong>Menú B:</strong> Wok de vegetales + arroz integral + yogurt.
+              </div>
+              <div class="alert alert-warning mt-3 mb-0" style="font-size:.78rem; border-radius:10px; padding:8px 10px"><i class="bi bi-exclamation-triangle me-1"></i> Recordá que el pedido cierra automáticamente el jueves al mediodía.</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="row g-3">
+          <div class="col-md-4"><div class="card-i2t kpi-card"><div class="d-flex justify-content-between align-items-center"><div class="icon" style="background:#DCFCE7; color:#15803D"><i class="bi bi-calendar-week"></i></div><span class="badge badge-success-soft">3 días</span></div><div style="font-weight:700">Asistencia configurada</div><div style="font-size:.8rem; color:var(--texto-muted)">Lun · Mié · Vie presenciales</div><a href="#" onclick="navigateTo('empleado-asistencia'); return false;" style="font-size:.8rem; font-weight:600; text-decoration:none">Editar →</a></div></div>
+          <div class="col-md-4"><div class="card-i2t kpi-card"><div class="d-flex justify-content-between align-items-center"><div class="icon" style="background:#E0F2FE; color:#0C4A6E"><i class="bi bi-bag-check"></i></div><span class="badge badge-warn-soft" id="kpiPedidoBadge">Pendiente</span></div><div style="font-weight:700">Pedido semanal</div><div style="font-size:.8rem; color:var(--texto-muted)" id="kpiPedidoDesc">2 de 3 días seleccionados</div><a href="#" onclick="navigateTo('empleado-pedido'); return false;" style="font-size:.8rem; font-weight:600; text-decoration:none">Completar →</a></div></div>
+          <div class="col-md-4"><div class="card-i2t kpi-card"><div class="d-flex justify-content-between align-items-center"><div class="icon" style="background:#FEF9C3; color:#854D0E"><i class="bi bi-clock-history"></i></div><span class="badge bg-white border" style="font-size:.7rem">Histórico</span></div><div style="font-weight:700">Último pedido</div><div style="font-size:.8rem; color:var(--texto-muted)">Semana 29 · 3 porciones · Entregado</div><a href="#" onclick="navigateTo('empleado-historial'); return false;" style="font-size:.8rem; font-weight:600; text-decoration:none">Ver historial →</a></div></div>
+        </div>
+      </section>
+
+      <!-- ================= EMPLEADO: ASISTENCIA CU04 ================= -->
+      <section id="empleado-asistencia" class="view-section">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+          <div><h5 class="fw-bold mb-0">Configuración de Asistencia <span class="badge badge-info-soft ms-2">CU04</span></h5><p class="text-muted mb-0" style="font-size:.85rem">Marcá los días que asistís presencial. Solo esos habilitarán el pedido.</p></div>
+          <span class="badge badge-warn-soft"><i class="bi bi-info-circle me-1"></i> Se guarda automáticamente</span>
+        </div>
+        <div class="card-i2t p-3 p-md-4">
+          <div class="row g-3" id="asistenciaGrid">
+            <!-- JS render -->
+          </div>
+          <div class="d-flex flex-wrap gap-2 mt-4">
+            <button class="btn btn-primary-i2t" onclick="saveAsistencia()"><i class="bi bi-check-lg me-1"></i> Guardar asistencia</button>
+            <button class="btn btn-outline-secondary" onclick="setAsistenciaAll(true)">Marcar toda la semana</button>
+            <button class="btn btn-outline-secondary" onclick="setAsistenciaAll(false)">Limpiar</button>
+          </div>
+          <div class="alert alert-info mt-3 mb-0" style="font-size:.82rem; border-radius:12px"><i class="bi bi-lightbulb me-1"></i> <strong>Regla visual:</strong> Si desmarcás un día, su tarjeta en "Pedido Semanal" quedará deshabilitada y no podrás elegir menú.</div>
+        </div>
+      </section>
+
+      <!-- ================= EMPLEADO: PEDIDO SEMANAL CU05-06 ================= -->
+      <section id="empleado-pedido" class="view-section">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
+          <div><h5 class="fw-bold mb-0">Realizar Pedido Semanal <span class="badge badge-success-soft ms-2">CU05 · CU06</span></h5><p class="text-muted mb-0" style="font-size:.85rem">Elegí Menú A o Menú B por cada día presencial. Plazo límite: <strong>Jueves 12:00</strong></p></div>
+          <div class="d-flex gap-2">
+            <button class="btn btn-outline-danger btn-sm" data-bs-toggle="modal" data-bs-target="#cancelarModal"><i class="bi bi-x-circle me-1"></i> Cancelar pedido</button>
+            <button class="btn btn-outline-secondary btn-sm" data-bs-toggle="modal" data-bs-target="#modificarModal"><i class="bi bi-pencil me-1"></i> Modificar</button>
+            <button class="btn btn-success-i2t btn-sm text-white" onclick="openConfirmModal()"><i class="bi bi-check2-all me-1"></i> Confirmar pedido</button>
+          </div>
+        </div>
+        <div class="row g-3" id="pedidoGrid">
+          <!-- JS render -->
+        </div>
+        <div class="card-i2t p-3 mt-3 d-flex flex-wrap justify-content-between align-items-center gap-3">
+          <div style="font-size:.85rem"><strong id="pedidoResumen">2 de 3 días seleccionados</strong> · <span class="text-muted">Solo días marcados como presenciales</span></div>
+          <div class="d-flex gap-2">
+            <button class="btn btn-light border btn-sm" onclick="clearPedido()"><i class="bi bi-trash me-1"></i> Limpiar selección</button>
+            <button class="btn btn-success-i2t btn-sm text-white" onclick="openConfirmModal()">Confirmar pedido (CU07)</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= EMPLEADO: HISTORIAL ================= -->
+      <section id="empleado-historial" class="view-section">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+          <h5 class="fw-bold mb-0">Historial de Pedidos</h5>
+          <div class="d-flex gap-2"><input class="form-control form-control-sm" placeholder="Buscar semana..." style="width:180px" oninput="filterHistorial(this.value)"><button class="btn btn-outline-secondary btn-sm"><i class="bi bi-download me-1"></i> Exportar</button></div>
+        </div>
+        <div class="card-i2t overflow-hidden">
+          <div class="table-responsive">
+            <table class="table table-hover mb-0 align-middle" style="font-size:.88rem">
+              <thead style="background:var(--gris-card)"><tr><th>Semana</th><th>Período</th><th>Detalle</th><th>Estado</th><th>Porciones</th><th></th></tr></thead>
+              <tbody id="historialBody">
+                <tr><td><strong>Semana 30</strong><div style="font-size:.75rem; color:var(--texto-muted)">Actual · Invitación</div></td><td>04–08 Ago</td><td><span class="badge badge-success-soft">A</span> Lun · <span class="badge badge-info-soft">B</span> Mié · <span class="badge badge-success-soft">A</span> Vie</td><td><span class="badge badge-warn-soft">Pendiente</span></td><td>3</td><td><button class="btn btn-sm btn-outline-primary" onclick="showToast('Pedido pendiente: confirmá en Pedido Semanal','info')">Ver</button></td></tr>
+                <tr><td><strong>Semana 29</strong></td><td>28 Jul–01 Ago</td><td><span class="badge badge-info-soft">B</span> Lun · <span class="badge badge-info-soft">B</span> Mié · <span class="badge badge-success-soft">A</span> Vie</td><td><span class="badge badge-success-soft">Entregado</span></td><td>3</td><td><button class="btn btn-sm btn-primary-i2t text-white" onclick="repetirPedido()">Repetir pedido</button></td></tr>
+                <tr><td><strong>Semana 28</strong></td><td>21–25 Jul</td><td><span class="badge badge-success-soft">A</span> Mar · <span class="badge badge-success-soft">A</span> Jue</td><td><span class="badge badge-success-soft">Entregado</span></td><td>2</td><td><button class="btn btn-sm btn-outline-secondary" onclick="repetirPedido()">Repetir</button></td></tr>
+                <tr><td><strong>Semana 27</strong></td><td>14–18 Jul</td><td><span class="badge badge-danger-soft">Cancelado</span></td><td><span class="badge badge-danger-soft">Cancelado</span></td><td>—</td><td><button class="btn btn-sm btn-outline-secondary" disabled>—</button></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= EMPLEADO: PERFIL CU03 ================= -->
+      <section id="empleado-perfil" class="view-section">
+        <h5 class="fw-bold mb-3">Mi Perfil <span class="badge badge-info-soft ms-2">CU03</span></h5>
+        <div class="row g-3">
+          <div class="col-lg-4">
+            <div class="card-i2t p-4 text-center">
+              <img src="https://i.pravatar.cc/100?img=32" width="84" height="84" class="rounded-circle mb-3" alt="">
+              <h6 class="fw-bold mb-0">Lucía Fernández</h6>
+              <div style="font-size:.82rem; color:var(--texto-muted)">Empleado · Híbrido</div>
+              <span class="badge badge-success-soft mt-2">Activo</span>
+              <div class="d-grid gap-2 mt-4"><button class="btn btn-outline-secondary btn-sm">Cambiar foto</button><button class="btn btn-light border btn-sm" onclick="showToast('Foto actualizada (simulado)','success')">Guardar avatar</button></div>
+            </div>
+          </div>
+          <div class="col-lg-8">
+            <div class="card-i2t p-4">
+              <h6 class="fw-bold mb-3">Datos personales</h6>
+              <form onsubmit="handlePerfil(event)">
+                <div class="row g-3">
+                  <div class="col-md-6"><label class="form-label fw-semibold" style="font-size:.85rem">Nombre completo</label><input class="form-control" value="Lucía Fernández"></div>
+                  <div class="col-md-6"><label class="form-label fw-semibold" style="font-size:.85rem">Correo institucional</label><input class="form-control" value="lucia.fernandez@i2t.com.ar"></div>
+                  <div class="col-md-6"><label class="form-label fw-semibold" style="font-size:.85rem">Nueva contraseña</label><input type="password" class="form-control" placeholder="••••••••"></div>
+                  <div class="col-md-6"><label class="form-label fw-semibold" style="font-size:.85rem">Confirmar contraseña</label><input type="password" class="form-control" placeholder="••••••••"></div>
+                  <div class="col-12">
+                    <label class="form-label fw-semibold" style="font-size:.85rem">Preferencias alimentarias</label>
+                    <select class="form-select"><option>Sin restricciones</option><option>Vegetariano</option><option>Vegano</option><option>Celíaco</option></select>
+                  </div>
+                </div>
+                <div class="d-flex gap-2 mt-4"><button type="submit" class="btn btn-primary-i2t">Guardar cambios</button><button type="button" class="btn btn-outline-secondary" onclick="showToast('Cambios descartados','info')">Cancelar</button></div>
+              </form>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= ADMIN: DASHBOARD ================= -->
+      <section id="admin-dashboard" class="view-section">
+        <h5 class="fw-bold mb-3">Dashboard Administrador</h5>
+        <div class="row g-3 mb-4">
+          <div class="col-md-4"><div class="card-i2t p-3 d-flex align-items-center gap-3"><div class="icon" style="background:#E0F2FE; color:#0C4A6E; width:48px; height:48px; border-radius:12px; display:grid; place-items:center"><i class="bi bi-people fs-4"></i></div><div><div style="font-size:.75rem; color:var(--texto-muted); font-weight:600">USUARIOS TOTALES</div><div style="font-size:1.4rem; font-weight:800">48</div><div style="font-size:.75rem; color:var(--i2t-green)">+3 esta semana</div></div></div></div>
+          <div class="col-md-4"><div class="card-i2t p-3 d-flex align-items-center gap-3"><div class="icon" style="background:#DCFCE7; color:#15803D; width:48px; height:48px; border-radius:12px; display:grid; place-items:center"><i class="bi bi-person-check fs-4"></i></div><div><div style="font-size:.75rem; color:var(--texto-muted); font-weight:600">ACTIVOS</div><div style="font-size:1.4rem; font-weight:800">42</div><div style="font-size:.75rem; color:var(--texto-muted)">87.5% activos</div></div></div></div>
+          <div class="col-md-4"><div class="card-i2t p-3 d-flex align-items-center gap-3"><div class="icon" style="background:#FEF9C3; color:#854D0E; width:48px; height:48px; border-radius:12px; display:grid; place-items:center"><i class="bi bi-shield-lock fs-4"></i></div><div><div style="font-size:.75rem; color:var(--texto-muted); font-weight:600">ADMINISTRADORES</div><div style="font-size:1.4rem; font-weight:800">2</div><div style="font-size:.75rem; color:#DC2626">Crítico: mínimo 1</div></div></div></div>
+        </div>
+        <div class="card-i2t p-4">
+          <h6 class="fw-bold">Actividad reciente</h6>
+          <div class="d-flex gap-3 align-items-center py-2 border-bottom" style="font-size:.85rem"><span class="badge bg-success" style="border-radius:50%; width:8px; height:8px; padding:0"></span> Nuevo registro: <strong>marcos.lopez@i2t.com.ar</strong> <span class="text-muted ms-auto">hace 2h</span></div>
+          <div class="d-flex gap-3 align-items-center py-2 border-bottom" style="font-size:.85rem"><span class="badge bg-primary" style="border-radius:50%; width:8px; height:8px; padding:0"></span> Rol actualizado: <strong>ana.garcia@i2t.com.ar</strong> → Coordinador <span class="text-muted ms-auto">ayer</span></div>
+          <div class="d-flex gap-3 align-items-center py-2" style="font-size:.85rem"><span class="badge bg-warning" style="border-radius:50%; width:8px; height:8px; padding:0"></span> Baja solicitada: <strong>juan.perez@i2t.com.ar</strong> <span class="text-muted ms-auto">hace 3 días</span></div>
+        </div>
+      </section>
+
+      <!-- ================= ADMIN: GESTIÓN USUARIOS CU12 ================= -->
+      <section id="admin-usuarios" class="view-section">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+          <h5 class="fw-bold mb-0">Gestión de Usuarios <span class="badge bg-warning text-dark ms-2" style="border-radius:999px">CU12</span></h5>
+          <div class="d-flex gap-2"><input class="form-control form-control-sm" placeholder="Buscar usuario..." style="width:200px" oninput="filterUsuarios(this.value)"><button class="btn btn-primary-i2t btn-sm" data-bs-toggle="modal" data-bs-target="#addUserModal"><i class="bi bi-plus-lg me-1"></i> Nuevo usuario</button></div>
+        </div>
+        <div class="card-i2t overflow-hidden">
+          <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0" style="font-size:.86rem">
+              <thead style="background:var(--gris-card)"><tr><th>Nombre</th><th>Correo</th><th>Rol</th><th>Estado</th><th class="text-end">Acciones</th></tr></thead>
+              <tbody id="usuariosBody">
+                <!-- JS render -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div class="alert alert-warning mt-3" style="font-size:.8rem; border-radius:12px"><i class="bi bi-shield-exclamation me-1"></i> <strong>Regla de negocio visual:</strong> No se puede dar de baja al último administrador. El sistema lo impide con alerta crítica.</div>
+      </section>
+
+      <!-- ================= COORDINADOR: DASHBOARD ================= -->
+      <section id="coord-dashboard" class="view-section">
+        <h5 class="fw-bold mb-3">Dashboard Coordinador</h5>
+        <div class="row g-3 mb-3">
+          <div class="col-md-6"><div class="card-i2t p-4" style="border-left:4px solid var(--i2t-green)"><div style="font-size:.7rem; font-weight:700; letter-spacing:.08em; color:var(--texto-muted)">MENÚ SEMANA PUBLICADO</div><h6 class="fw-bold mt-1">Semana 31 · 04–08 Agosto</h6><div style="font-size:.82rem; color:var(--texto-muted)">5 días cargados · Última edición: hoy 09:12</div><button class="btn btn-outline-success btn-sm mt-3" onclick="navigateTo('coord-menu')"><i class="bi bi-eye me-1"></i> Ver menú</button></div></div>
+          <div class="col-md-6"><div class="card-i2t p-4" style="border-left:4px solid #0EA5E9"><div style="font-size:.7rem; font-weight:700; letter-spacing:.08em; color:var(--texto-muted)">SOLICITUDES DEL DÍA</div><h6 class="fw-bold mt-1">37 pedidos confirmados</h6><div style="font-size:.82rem; color:var(--texto-muted)">22 Menú A · 15 Menú B · Cierre: Jueves 12:00</div><button class="btn btn-primary-i2t btn-sm mt-3" onclick="navigateTo('coord-pedidos')"><i class="bi bi-card-list me-1"></i> Ver lista</button></div></div>
+        </div>
+        <div class="card-i2t p-3">
+          <h6 class="fw-bold mb-3">Resumen menú publicado</h6>
+          <div class="row g-2" id="coordResumenMenu">
+            <!-- JS -->
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= COORDINADOR: GESTIÓN MENÚ CU13 ================= -->
+      <section id="coord-menu" class="view-section">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+          <h5 class="fw-bold mb-0">Gestión de Menú Semanal <span class="badge bg-info ms-2" style="border-radius:999px">CU13</span></h5>
+          <button class="btn btn-success-i2t text-white btn-sm" onclick="openMenuModal('nuevo')"><i class="bi bi-plus-lg me-1"></i> Cargar Menú</button>
+        </div>
+        <div class="card-i2t overflow-hidden">
+          <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0" style="font-size:.86rem">
+              <thead style="background:var(--gris-card)"><tr><th>Día</th><th>Menú A</th><th>Menú B</th><th>Estado</th><th class="text-end">Acciones</th></tr></thead>
+              <tbody id="menuSemanaBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= COORDINADOR: FERIADOS CU14 ================= -->
+      <section id="coord-feriados" class="view-section">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+          <h5 class="fw-bold mb-0">Calendario de Feriados <span class="badge bg-white border ms-2">CU14</span></h5>
+          <div class="d-flex gap-2 align-items-center"><span class="badge badge-danger-soft">Feriado</span><span class="badge bg-light border text-muted">Fin de semana</span><button class="btn btn-outline-secondary btn-sm" onclick="clearFeriados()">Limpiar</button></div>
+        </div>
+        <div class="card-i2t p-3 p-md-4">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <h6 class="fw-bold mb-0"><i class="bi bi-calendar3 me-2"></i> Agosto 2026</h6>
+            <div style="font-size:.82rem; color:var(--texto-muted)">Clic en un día para bloquear/desbloquear como feriado no laborable</div>
+          </div>
+          <div class="d-grid mb-2" style="grid-template-columns:repeat(7,1fr); gap:8px; font-size:.75rem; font-weight:700; color:var(--texto-muted); text-align:center"><div>LUN</div><div>MAR</div><div>MIÉ</div><div>JUE</div><div>VIE</div><div>SÁB</div><div>DOM</div></div>
+          <div class="cal-grid" id="calGrid"></div>
+          <div class="alert alert-info mt-3 mb-0" style="font-size:.82rem; border-radius:12px"><i class="bi bi-info-circle me-1"></i> Los días bloqueados deshabilitarán automáticamente el pedido para todos los empleados (simulación visual).</div>
+        </div>
+      </section>
+
+      <!-- ================= COORDINADOR: PEDIDOS DIARIOS CU15 ================= -->
+      <section id="coord-pedidos" class="view-section">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+          <h5 class="fw-bold mb-0">Lista de Pedidos Diarios <span class="badge bg-success ms-2" style="border-radius:999px">CU15</span></h5>
+          <button class="btn btn-success-i2t text-white btn-sm" onclick="exportarAromas()"><i class="bi bi-file-earmark-spreadsheet me-1"></i> Exportar lista para Aromas Light</button>
+        </div>
+        <div class="row g-3 mb-4">
+          <div class="col-md-4"><div class="card-i2t p-3 text-center" style="border-top:4px solid var(--i2t-green)"><div style="font-size:.7rem; font-weight:700; color:var(--texto-muted); letter-spacing:.08em">HOY · MIÉRCOLES</div><div style="font-size:2rem; font-weight:800">37</div><div style="font-size:.82rem; color:var(--texto-muted)">porciones totales</div><div class="d-flex gap-2 justify-content-center mt-2"><span class="badge badge-success-soft">A: 22</span><span class="badge badge-info-soft">B: 15</span></div></div></div>
+          <div class="col-md-8">
+            <div class="card-i2t p-3">
+              <h6 class="fw-bold mb-3">Recuento agrupado de hoy</h6>
+              <div class="table-responsive">
+                <table class="table table-sm mb-0" style="font-size:.86rem"><thead><tr><th>Menú</th><th>Plato</th><th>Cantidad</th><th>%</th></tr></thead><tbody><tr><td><span class="badge badge-success-soft">A</span></td><td>Milanesa de pollo + ensalada + fruta</td><td><strong>22</strong></td><td>59%</td></tr><tr><td><span class="badge badge-info-soft">B</span></td><td>Wok vegetales + arroz + yogurt</td><td><strong>15</strong></td><td>41%</td></tr></tbody></table>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="card-i2t overflow-hidden">
+          <div class="p-3 d-flex justify-content-between align-items-center" style="background:var(--gris-card); border-bottom:1px solid var(--gris-borde)"><strong style="font-size:.9rem">Detalle consolidado por empleado</strong><span style="font-size:.78rem; color:var(--texto-muted)">Filtro: Hoy · Todos los sectores</span></div>
+          <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0" style="font-size:.86rem">
+              <thead><tr><th>Empleado</th><th>Sector</th><th>Día</th><th>Menú</th><th>Estado</th></tr></thead>
+              <tbody>
+                <tr><td>Lucía Fernández</td><td>Desarrollo</td><td>Miércoles</td><td><span class="badge badge-success-soft">A</span> Milanesa</td><td><span class="badge badge-success-soft">Confirmado</span></td></tr>
+                <tr><td>Marcos López</td><td>QA</td><td>Miércoles</td><td><span class="badge badge-info-soft">B</span> Wok</td><td><span class="badge badge-success-soft">Confirmado</span></td></tr>
+                <tr><td>Ana García</td><td>Diseño</td><td>Miércoles</td><td><span class="badge badge-success-soft">A</span> Milanesa</td><td><span class="badge badge-success-soft">Confirmado</span></td></tr>
+                <tr><td>Juan Pérez</td><td>Producto</td><td>Miércoles</td><td><span class="badge badge-info-soft">B</span> Wok</td><td><span class="badge badge-warn-soft">Pendiente</span></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+    </main>
+    <footer class="text-center py-3" style="font-size:.75rem; color:var(--texto-muted); border-top:1px solid var(--gris-borde); background:white">© 2026 i2t · Sistema de Gestión de Pedidos de Almuerzo · Prototipo académico CU01–CU15 · Datos simulados en memoria</footer>
+  </div>
+</div>
+
+<!-- ========== MODALES ========== -->
+
+<!-- Recuperación -->
+<div class="modal fade" id="recuperoModal" tabindex="-1"><div class="modal-dialog modal-dialog-centered"><div class="modal-content" style="border-radius:16px"><div class="modal-header border-0"><h6 class="modal-title fw-bold"><i class="bi bi-key me-2"></i>Recuperar contraseña</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body"><p style="font-size:.88rem; color:var(--texto-muted)">Ingresá tu correo institucional y te enviaremos un enlace (simulado).</p><label class="form-label fw-semibold" style="font-size:.85rem">Correo @i2t.com.ar</label><input class="form-control" placeholder="nombre@i2t.com.ar" id="recuperoMail"><div class="alert alert-success mt-3 d-none" id="recuperoOk" style="font-size:.85rem; border-radius:10px"><i class="bi bi-check-circle me-1"></i> ¡Enlace enviado! Revisá tu bandeja (simulación).</div></div><div class="modal-footer border-0"><button class="btn btn-outline-secondary" data-bs-dismiss="modal">Cerrar</button><button class="btn btn-primary-i2t" onclick="simularRecupero()">Enviar enlace</button></div></div></div></div>
+
+<!-- Confirmar Pedido CU07 -->
+<div class="modal fade" id="confirmarModal" tabindex="-1"><div class="modal-dialog modal-dialog-centered"><div class="modal-content" style="border-radius:16px"><div class="modal-header" style="background:var(--i2t-green-light); border-bottom:1px solid #BBF7D0"><h6 class="modal-title fw-bold" style="color:#14532D"><i class="bi bi-check-circle me-2"></i>Confirmar Pedido (CU07)</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body" id="confirmarBody"><!-- JS --></div><div class="modal-footer border-0"><button class="btn btn-outline-secondary" data-bs-dismiss="modal">Seguir editando</button><button class="btn btn-success-i2t text-white" onclick="confirmarPedido()"><i class="bi bi-check2-all me-1"></i> Confirmar pedido</button></div></div></div></div>
+
+<!-- Modificar Pedido CU08 -->
+<div class="modal fade" id="modificarModal" tabindex="-1"><div class="modal-dialog modal-dialog-centered"><div class="modal-content" style="border-radius:16px"><div class="modal-header"><h6 class="modal-title fw-bold"><i class="bi bi-pencil-square me-2"></i>Modificar Pedido (CU08)</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body" style="font-size:.88rem"><p class="text-muted">Podés cambiar tu selección hasta el <strong>Jueves 12:00</strong>. Después el pedido quedará bloqueado.</p><div class="alert alert-warning" style="font-size:.82rem; border-radius:10px"><i class="bi bi-exclamation-triangle me-1"></i> Al modificar, el estado volverá a "Pendiente" hasta reconfirmar.</div><div id="modificarResumen" class="card p-3" style="background:var(--gris-card); border:1px dashed var(--gris-borde)"></div></div><div class="modal-footer border-0"><button class="btn btn-outline-secondary" data-bs-dismiss="modal">Cerrar</button><button class="btn btn-primary-i2t" onclick="guardarModificacion()"><i class="bi bi-save me-1"></i> Guardar cambios</button></div></div></div></div>
+
+<!-- Cancelar Pedido CU09 -->
+<div class="modal fade" id="cancelarModal" tabindex="-1"><div class="modal-dialog modal-dialog-centered"><div class="modal-content" style="border-radius:16px; border:2px solid #FECACA"><div class="modal-header" style="background:#FEF2F2"><h6 class="modal-title fw-bold" style="color:#991B1B"><i class="bi bi-exclamation-octagon me-2"></i>Cancelar Pedido (CU09)</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body text-center"><div style="width:56px; height:56px; background:#FEE2E2; border-radius:50%; display:grid; place-items:center; margin:0 auto 12px"><i class="bi bi-trash" style="color:#DC2626; font-size:1.4rem"></i></div><h6 class="fw-bold">¿Estás seguro de que deseas cancelar tu pedido de la semana?</h6><p style="font-size:.85rem; color:var(--texto-muted)">Esta acción eliminará todas las selecciones de Lunes a Viernes y no se podrá deshacer.</p><div class="alert alert-danger" style="font-size:.82rem; border-radius:10px">Se perderán <strong id="cancelCount">2 selecciones</strong> confirmadas/pendientes.</div></div><div class="modal-footer border-0 justify-content-center"><button class="btn btn-outline-secondary" data-bs-dismiss="modal">No, mantener pedido</button><button class="btn btn-danger" onclick="cancelarPedido()"><i class="bi bi-trash me-1"></i> Sí, cancelar todo</button></div></div></div></div>
+
+<!-- Editar Rol Admin -->
+<div class="modal fade" id="editRolModal" tabindex="-1"><div class="modal-dialog modal-dialog-centered"><div class="modal-content" style="border-radius:16px"><div class="modal-header"><h6 class="modal-title fw-bold"><i class="bi bi-person-gear me-2"></i>Editar Rol</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body"><p style="font-size:.88rem">Usuario: <strong id="editRolNombre">—</strong></p><label class="form-label fw-semibold" style="font-size:.85rem">Nuevo rol</label><select class="form-select" id="editRolSelect"><option value="empleado">Empleado</option><option value="admin">Administrador</option><option value="coordinador">Coordinador</option></select></div><div class="modal-footer border-0"><button class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button><button class="btn btn-primary-i2t" onclick="guardarRol()">Guardar rol</button></div></div></div></div>
+
+<!-- Baja Usuario -->
+<div class="modal fade" id="bajaModal" tabindex="-1"><div class="modal-dialog modal-dialog-centered"><div class="modal-content" style="border-radius:16px; border:2px solid #FECACA"><div class="modal-header" style="background:#FEF2F2"><h6 class="modal-title fw-bold" style="color:#991B1B"><i class="bi bi-person-x me-2"></i>Dar de baja usuario</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body text-center"><p style="font-size:.88rem">¿Dar de baja a <strong id="bajaNombre">—</strong>?</p><div id="bajaAlert" class="alert alert-danger d-none" style="font-size:.82rem; border-radius:10px"><i class="bi bi-shield-exclamation me-1"></i> <strong>No se puede eliminar al último administrador.</strong> Debe haber al menos 1 admin activo.</div><div id="bajaOk" style="font-size:.85rem; color:var(--texto-muted)">El usuario quedará inactivo y no podrá ingresar. Se puede reactivar luego.</div></div><div class="modal-footer border-0 justify-content-center"><button class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button><button class="btn btn-danger" id="bajaConfirmBtn" onclick="confirmarBaja()">Dar de baja</button></div></div></div></div>
+
+<!-- Menú Modal CU13 -->
+<div class="modal fade" id="menuModal" tabindex="-1"><div class="modal-dialog"><div class="modal-content" style="border-radius:16px"><div class="modal-header"><h6 class="modal-title fw-bold"><i class="bi bi-cup-hot me-2"></i><span id="menuModalTitle">Cargar Menú</span> (CU13)</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body">
+  <form id="menuForm" onsubmit="guardarMenu(event)">
+    <div class="mb-3"><label class="form-label fw-semibold" style="font-size:.85rem">Día de la semana</label><select class="form-select" id="menuDia" required><option value="Lunes">Lunes</option><option value="Martes">Martes</option><option value="Miércoles">Miércoles</option><option value="Jueves">Jueves</option><option value="Viernes">Viernes</option></select></div>
+    <div class="mb-3"><label class="form-label fw-semibold" style="font-size:.85rem">Menú A — Plato principal</label><input class="form-control" id="menuAPlato" placeholder="Ej: Milanesa de pollo + ensalada" required><label class="form-label fw-semibold mt-2" style="font-size:.85rem">Ingredientes A</label><input class="form-control" id="menuAIng" placeholder="Ej: Pollo, lechuga, tomate, fruta"></div>
+    <div class="mb-3"><label class="form-label fw-semibold" style="font-size:.85rem">Menú B — Plato principal</label><input class="form-control" id="menuBPlato" placeholder="Ej: Wok de vegetales + arroz" required><label class="form-label fw-semibold mt-2" style="font-size:.85rem">Ingredientes B</label><input class="form-control" id="menuBIng" placeholder="Ej: Vegetales, arroz integral, yogurt"></div>
+    <button type="submit" class="btn btn-success-i2t text-white w-100"><i class="bi bi-check-lg me-1"></i> Guardar menú</button>
+  </form>
+</div></div></div></div>
+
+<!-- Add User -->
+<div class="modal fade" id="addUserModal" tabindex="-1"><div class="modal-dialog"><div class="modal-content" style="border-radius:16px"><div class="modal-header"><h6 class="modal-title fw-bold">Nuevo usuario</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body"><form onsubmit="addUser(event)"><input class="form-control mb-2" placeholder="Nombre completo" required id="newName"><input class="form-control mb-2" placeholder="correo@i2t.com.ar" required pattern=".*@i2t\.com\.ar" id="newMail"><select class="form-select mb-3" id="newRol"><option value="empleado">Empleado</option><option value="admin">Administrador</option><option value="coordinador">Coordinador</option></select><button type="submit" class="btn btn-primary-i2t w-100">Crear usuario</button></form></div></div></div></div>
+
+<!-- Toast container -->
+<div id="toastContainer"></div>
+
+<!-- Bootstrap JS -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+/* ========== ESTADO EN MEMORIA (simulado) ========== */
+const state = {
+  rol: 'public',
+  asistencia: {Lunes:true, Martes:false, Miércoles:true, Jueves:false, Viernes:true},
+  pedido: {Lunes:'A', Martes:null, Miércoles:null, Jueves:null, Viernes:'B'}, // A/B/null
+  menuSemana: {
+    Lunes:{A:'Milanesa napolitana + puré', AIng:'Milanesa, puré, ensalada', B:'Ensalada César con pollo', BIng:'Pollo, lechuga, parmesano', estado:'Publicado'},
+    Martes:{A:'Pasta con boloñesa', AIng:'Pasta, carne, tomate', B:'Buddha bowl veggie', BIng:'Quinoa, vegetales, hummus', estado:'Publicado'},
+    Miércoles:{A:'Milanesa de pollo + ensalada + fruta', AIng:'Pollo, mixta, fruta', B:'Wok de vegetales + arroz + yogurt', BIng:'Vegetales, arroz integral, yogurt', estado:'Publicado'},
+    Jueves:{A:'Pollo al horno + papas', AIng:'Pollo, papas, ensalada', B:'Risotto de hongos', BIng:'Arroz, hongos, parmesano', estado:'Borrador'},
+    Viernes:{A:'Hamburguesa completa + papas', AIng:'Carne, pan, papas', B:'Tarta de verduras + ensalada', BIng:'Verduras, masa integral', estado:'Publicado'},
+  },
+  feriados: new Set([17]), // 17 Ago
+  usuarios: [
+    {id:1, nombre:'Lucía Fernández', correo:'lucia.fernandez@i2t.com.ar', rol:'empleado', estado:'Activo'},
+    {id:2, nombre:'Ana García', correo:'ana.garcia@i2t.com.ar', rol:'coordinador', estado:'Activo'},
+    {id:3, nombre:'Marcos López', correo:'marcos.lopez@i2t.com.ar', rol:'empleado', estado:'Activo'},
+    {id:4, nombre:'Juan Pérez', correo:'juan.perez@i2t.com.ar', rol:'admin', estado:'Activo'},
+    {id:5, nombre:'Sofía Ruiz', correo:'sofia.ruiz@i2t.com.ar', rol:'admin', estado:'Activo'},
+    {id:6, nombre:'Diego Torres', correo:'diego.torres@i2t.com.ar', rol:'empleado', estado:'Inactivo'},
+  ],
+  editingUserId:null,
+  editingMenuDia:null,
+  pedidoConfirmado:false,
+};
+
+/* ========== NAVEGACIÓN DE ROLES ========== */
+function switchRole(rol){
+  state.rol = rol;
+  document.querySelectorAll('.role-btn').forEach(b=>b.classList.toggle('active', b.dataset.role===rol));
+  const labels = {public:'Pública', empleado:'Empleado', admin:'Administrador', coordinador:'Coordinador'};
+  document.getElementById('roleBadge').textContent = 'Vista: '+labels[rol];
+  document.getElementById('sidebarRoleBadge').textContent = rol.toUpperCase();
+  // Mostrar/ocultar wrappers
+  document.getElementById('view-public').style.display = rol==='public' ? 'block' : 'none';
+  document.getElementById('view-app').style.display = rol==='public' ? 'none' : 'flex';
+  // Navegación lateral según rol
+  document.getElementById('nav-empleado').style.display = rol==='empleado' ? 'block' : 'none';
+  document.getElementById('nav-admin').style.display = rol==='admin' ? 'block' : 'none';
+  document.getElementById('nav-coord').style.display = rol==='coordinador' ? 'block' : 'none';
+  // Navegar a dashboard correspondiente
+  if(rol==='empleado') navigateTo('empleado-dashboard');
+  else if(rol==='admin') navigateTo('admin-dashboard');
+  else if(rol==='coordinador') navigateTo('coord-dashboard');
+  // actualizar usuario sidebar (simulado)
+  const map = {empleado:['Lucía Fernández','lucia.fernandez@i2t.com.ar'], admin:['Sofía Ruiz','sofia.ruiz@i2t.com.ar'], coordinador:['Ana García','ana.garcia@i2t.com.ar'], public:['Invitado','—']};
+  if(map[rol]){document.getElementById('sidebarUserName').textContent=map[rol][0]; document.getElementById('sidebarUserMail').textContent=map[rol][1];}
+  showToast('Cambiaste a vista: '+labels[rol],'info');
+  if(rol!=='public') { renderAsistencia(); renderPedido(); renderUsuarios(); renderMenuSemana(); renderCoordResumen(); renderCalendario(); }
+}
+function showPublic(which){
+  document.getElementById('public-login').style.display = which==='login' ? 'grid' : 'none';
+  document.getElementById('public-registro').style.display = which==='registro' ? 'grid' : 'none';
+}
+function navigateTo(id, el){
+  document.querySelectorAll('.view-section').forEach(s=>s.classList.remove('active'));
+  const target = document.getElementById(id);
+  if(target) target.classList.add('active');
+  document.querySelectorAll('#sidebar .nav-link').forEach(a=>a.classList.remove('active'));
+  if(el) el.classList.add('active');
+  else {
+    const auto = document.querySelector(`#sidebar .nav-link[data-view="${id}"]`);
+    if(auto) auto.classList.add('active');
+  }
+  const titles = {
+    'empleado-dashboard':'Bienvenida, Lucía', 'empleado-asistencia':'Mi Asistencia', 'empleado-pedido':'Pedido Semanal',
+    'empleado-historial':'Historial', 'empleado-perfil':'Mi Perfil',
+    'admin-dashboard':'Admin · Dashboard', 'admin-usuarios':'Gestión de Usuarios',
+    'coord-dashboard':'Coordinación · Dashboard', 'coord-menu':'Menú Semanal', 'coord-feriados':'Calendario Feriados', 'coord-pedidos':'Pedidos del Día'
+  };
+  document.getElementById('pageTitle').textContent = titles[id] || 'i2t';
+  document.getElementById('breadcrumbCurrent').textContent = '/ ' + (titles[id] || id);
+  window.scrollTo({top:0, behavior:'smooth'});
+  document.getElementById('sidebar').classList.remove('open');
+  document.getElementById('overlay').classList.remove('show');
+}
+function toggleSidebar(){
+  document.getElementById('sidebar').classList.toggle('open');
+  document.getElementById('overlay').classList.toggle('show');
+}
+
+/* ========== TOAST ========== */
+function showToast(msg, type='success'){
+  const c = document.getElementById('toastContainer');
+  const border = type==='success' ? '#16A34A' : type==='info' ? '#0EA5E9' : type==='danger' ? '#DC2626' : '#16A34A';
+  const icon = type==='success' ? 'check-circle' : type==='info' ? 'info-circle' : 'exclamation-triangle';
+  const el = document.createElement('div');
+  el.className='toast-i2t';
+  el.style.borderLeftColor=border;
+  el.innerHTML=`<div class="d-flex gap-2 align-items-start"><i class="bi bi-${icon}" style="color:${border}; font-size:1.1rem; margin-top:2px"></i><div style="font-size:.85rem"><strong>${type==='danger'?'Atención':type==='info'?'Información':'Éxito'}</strong><div style="color:var(--texto-muted)">${msg}</div></div><button onclick="this.parentElement.parentElement.remove()" class="btn-close ms-auto" style="font-size:.7rem"></button></div>`;
+  c.appendChild(el);
+  setTimeout(()=>{el.style.opacity='0'; el.style.transform='translateX(20px)'; setTimeout(()=>el.remove(),300)},4000);
+}
+
+/* ========== PUBLIC HANDLERS ========== */
+function handleLogin(e){
+  e.preventDefault();
+  const mail = e.target.querySelector('input[type="email"]').value;
+  if(!mail.endsWith('@i2t.com.ar')){ showToast('Solo se permiten correos @i2t.com.ar','danger'); return; }
+  showToast('Inicio de sesión exitoso. Bienvenido a i2t.','success');
+  switchRole('empleado');
+}
+function handleRegistro(e){
+  e.preventDefault();
+  showToast('Cuenta creada correctamente. Ya podés ingresar.','success');
+  showPublic('login');
+}
+function togglePass(id){
+  const i=document.getElementById(id); i.type = i.type==='password' ? 'text' : 'password';
+}
+function simularRecupero(){
+  const mail=document.getElementById('recuperoMail').value;
+  if(!mail || !mail.includes('@')){ showToast('Ingresá un correo válido','danger'); return; }
+  document.getElementById('recuperoOk').classList.remove('d-none');
+  showToast('Correo de recuperación enviado (simulado)','success');
+}
+function handlePerfil(e){
+  e.preventDefault(); showToast('Perfil actualizado correctamente','success');
+}
+
+/* ========== EMPLEADO: ASISTENCIA ========== */
+const dias = ['Lunes','Martes','Miércoles','Jueves','Viernes'];
+const diaIcons = {Lunes:'bi-sun',Martes:'bi-cloud-sun',Miércoles:'bi-cup-hot',Jueves:'bi-briefcase',Viernes:'bi-stars'};
+function renderAsistencia(){
+  const grid=document.getElementById('asistenciaGrid');
+  if(!grid) return;
+  grid.innerHTML = dias.map(d=>{
+    const checked = state.asistencia[d];
+    return `<div class="col-6 col-md-4 col-lg-2">
+      <label class="card p-3 text-center h-100" style="border-radius:14px; cursor:pointer; border:2px solid ${checked?'#16A34A':'var(--gris-borde)'}; background:${checked?'#F0FDF4':'white'}">
+        <input type="checkbox" class="form-check-input mb-2" ${checked?'checked':''} onchange="toggleAsistencia('${d}', this.checked)" style="transform:scale(1.2)">
+        <div style="font-size:1.2rem"><i class="bi ${diaIcons[d]}"></i></div>
+        <div style="font-weight:700; font-size:.9rem">${d}</div>
+        <div style="font-size:.72rem; color:${checked?'#15803D':'var(--texto-muted)'}">${checked?'Presencial':'Remoto'}</div>
+      </label>
+    </div>`;
+  }).join('');
+}
+function toggleAsistencia(dia, val){
+  state.asistencia[dia]=val;
+  if(!val) state.pedido[dia]=null;
+  renderAsistencia(); renderPedido(); updateDash();
+}
+function setAsistenciaAll(v){ dias.forEach(d=>{state.asistencia[d]=v; if(!v) state.pedido[d]=null;}); renderAsistencia(); renderPedido(); }
+function saveAsistencia(){ showToast('Asistencia guardada. Se actualizaron los días habilitados para pedido.','success'); updateDash(); }
+
+/* ========== EMPLEADO: PEDIDO ========== */
+function renderPedido(){
+  const grid=document.getElementById('pedidoGrid');
+  if(!grid) return;
+  grid.innerHTML = dias.map(d=>{
+    const habilitado = state.asistencia[d];
+    const sel = state.pedido[d];
+    const menuA = state.menuSemana[d]?.A || 'Menú A';
+    const menuB = state.menuSemana[d]?.B || 'Menú B';
+    const ingA = state.menuSemana[d]?.AIng || '';
+    const ingB = state.menuSemana[d]?.BIng || '';
+    return `<div class="col-md-6 col-lg-4 col-xl">
+      <div class="day-card ${habilitado?'enabled':'disabled'} p-0">
+        <div class="day-header" style="background:${habilitado?'white':'#F8FAFC'}">
+          <strong style="font-size:.9rem"><i class="bi ${diaIcons[d]} me-1"></i> ${d}</strong>
+          ${habilitado?'<span class="badge badge-success-soft" style="font-size:.65rem">Presencial</span>':'<span class="badge bg-light border text-muted" style="font-size:.65rem">No asiste</span>'}
+        </div>
+        <div class="p-3">
+          ${!habilitado ? `<div class="text-center py-4" style="font-size:.82rem; color:var(--texto-muted)"><i class="bi bi-lock fs-4 d-block mb-2"></i>Deshabilitado.<br>Marcá asistencia para habilitar.</div>` : `
+            <div class="menu-option mb-2 ${sel==='A'?'selected':''}" onclick="selectMenu('${d}','A')">
+              <div class="d-flex justify-content-between align-items-start gap-2"><span class="badge badge-success-soft">Menú A</span><i class="bi bi-check-circle-fill check"></i></div>
+              <div style="font-weight:600; font-size:.86rem; margin-top:6px">${menuA}</div>
+              <div style="font-size:.75rem; color:var(--texto-muted)">${ingA}</div>
+            </div>
+            <div class="menu-option ${sel==='B'?'selected':''}" onclick="selectMenu('${d}','B')">
+              <div class="d-flex justify-content-between align-items-start gap-2"><span class="badge badge-info-soft">Menú B</span><i class="bi bi-check-circle-fill check"></i></div>
+              <div style="font-weight:600; font-size:.86rem; margin-top:6px">${menuB}</div>
+              <div style="font-size:.75rem; color:var(--texto-muted)">${ingB}</div>
+            </div>
+            ${sel?`<button class="btn btn-sm btn-light border w-100 mt-2" onclick="selectMenu('${d}',null)"><i class="bi bi-x me-1"></i> Quitar selección</button>`:''}
+          `}
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+  updateDash();
+}
+function selectMenu(dia, menu){
+  if(!state.asistencia[dia]) return;
+  state.pedido[dia]=menu;
+  renderPedido();
+}
+function updateDash(){
+  const totalHabilitados = dias.filter(d=>state.asistencia[d]).length;
+  const totalSel = dias.filter(d=>state.pedido[d]).length;
+  const resumen = document.getElementById('pedidoResumen');
+  if(resumen) resumen.textContent = `${totalSel} de ${totalHabilitados} días seleccionados`;
+  const kpiDesc = document.getElementById('kpiPedidoDesc');
+  if(kpiDesc) kpiDesc.textContent = `${totalSel} de ${totalHabilitados} días seleccionados`;
+  const dashBadge = document.getElementById('dashEstadoBadge');
+  const dashDesc = document.getElementById('dashEstadoDesc');
+  const kpiBadge = document.getElementById('kpiPedidoBadge');
+  const isCompleto = totalSel===totalHabilitados && totalHabilitados>0;
+  const isConfirmado = state.pedidoConfirmado && isCompleto;
+  if(dashBadge){
+    dashBadge.textContent = isConfirmado ? 'Confirmado' : isCompleto ? 'Listo para confirmar' : 'Pendiente';
+    dashBadge.className = 'badge mt-2 ' + (isConfirmado ? 'badge-success-soft' : isCompleto ? 'badge-info-soft' : 'badge-warn-soft');
+    dashDesc.textContent = isConfirmado ? 'Pedido confirmado' : isCompleto ? 'Falta confirmar' : 'Falta completar';
+    kpiBadge.textContent = isConfirmado ? 'Confirmado' : isCompleto ? 'Listo' : 'Pendiente';
+    kpiBadge.className = 'badge ' + (isConfirmado ? 'badge-success-soft' : isCompleto ? 'badge-info-soft' : 'badge-warn-soft');
+  }
+}
+function clearPedido(){ dias.forEach(d=>state.pedido[d]=null); state.pedidoConfirmado=false; renderPedido(); showToast('Selección limpiada','info'); }
+function openConfirmModal(){
+  const totalHabilitados = dias.filter(d=>state.asistencia[d]).length;
+  const totalSel = dias.filter(d=>state.pedido[d]).length;
+  if(totalSel===0){ showToast('Seleccioná al menos un menú antes de confirmar','danger'); return; }
+  if(totalSel < totalHabilitados){ showToast('Aún te faltan días por seleccionar. Podés confirmar igual o completar.','info'); }
+  const body=document.getElementById('confirmarBody');
+  body.innerHTML = `<div style="font-size:.85rem; color:var(--texto-muted)" class="mb-3">Resumen de tu pedido semanal. Plazo límite <strong>Jueves 12:00</strong></div>
+    <div class="list-group" style="border-radius:12px; overflow:hidden">
+      ${dias.map(d=>{
+        if(!state.asistencia[d]) return `<div class="list-group-item d-flex justify-content-between" style="background:#F8FAFC"><span>${d}</span><span class="text-muted">No asiste</span></div>`;
+        const sel = state.pedido[d];
+        if(!sel) return `<div class="list-group-item d-flex justify-content-between text-warning"><span>${d}</span><span>— Sin selección</span></div>`;
+        const plato = sel==='A' ? state.menuSemana[d].A : state.menuSemana[d].B;
+        return `<div class="list-group-item d-flex justify-content-between align-items-center"><span><strong>${d}</strong> · <span class="badge ${sel==='A'?'badge-success-soft':'badge-info-soft'}">Menú ${sel}</span></span><span style="font-size:.85rem">${plato}</span></div>`;
+      }).join('')}
+    </div>
+    <div class="alert alert-success mt-3 mb-0" style="font-size:.82rem; border-radius:10px"><i class="bi bi-info-circle me-1"></i> Al confirmar se notificará a Coordinación y a Aromas Light (simulado).</div>`;
+  // also update modificar resumen
+  document.getElementById('modificarResumen').innerHTML = body.innerHTML;
+  document.getElementById('cancelCount').textContent = totalSel + ' selecciones';
+  new bootstrap.Modal(document.getElementById('confirmarModal')).show();
+}
+function confirmarPedido(){
+  state.pedidoConfirmado=true;
+  bootstrap.Modal.getInstance(document.getElementById('confirmarModal')).hide();
+  updateDash();
+  showToast('¡Pedido confirmado con éxito! Recibirás confirmación por mail.','success');
+}
+function guardarModificacion(){
+  bootstrap.Modal.getInstance(document.getElementById('modificarModal')).hide();
+  state.pedidoConfirmado=false;
+  updateDash();
+  showToast('Pedido modificado. Volvé a confirmar antes del jueves 12:00.','info');
+}
+function cancelarPedido(){
+  bootstrap.Modal.getInstance(document.getElementById('cancelarModal')).hide();
+  dias.forEach(d=>state.pedido[d]=null);
+  state.pedidoConfirmado=false;
+  renderPedido();
+  showToast('Pedido cancelado. Se liberaron todas las selecciones.','danger');
+}
+function repetirPedido(){
+  state.asistencia = {Lunes:true, Martes:false, Miércoles:true, Jueves:false, Viernes:true};
+  state.pedido = {Lunes:'B', Martes:null, Miércoles:'B', Jueves:null, Viernes:'A'};
+  state.pedidoConfirmado=false;
+  renderAsistencia(); renderPedido();
+  navigateTo('empleado-pedido');
+  showToast('Pedido de Semana 29 copiado a la semana actual. Confirmá para finalizar.','success');
+}
+function filterHistorial(q){
+  const rows=document.querySelectorAll('#historialBody tr');
+  rows.forEach(r=>{ r.style.display = r.textContent.toLowerCase().includes(q.toLowerCase()) ? '' : 'none'; });
+}
+
+/* ========== ADMIN ========== */
+function renderUsuarios(){
+  const tbody=document.getElementById('usuariosBody');
+  if(!tbody) return;
+  tbody.innerHTML = state.usuarios.map(u=>{
+    const rolBadge = u.rol==='admin' ? 'badge-danger-soft' : u.rol==='coordinador' ? 'badge-info-soft' : 'badge-warn-soft';
+    const estadoBadge = u.estado==='Activo' ? 'badge-success-soft' : 'badge-danger-soft';
+    return `<tr>
+      <td><div class="d-flex gap-2 align-items-center"><img src="https://i.pravatar.cc/100?img=${u.id+10}" width="32" height="32" class="rounded-circle"><strong>${u.nombre}</strong></div></td>
+      <td>${u.correo}</td>
+      <td><span class="badge ${rolBadge}" style="text-transform:capitalize">${u.rol}</span></td>
+      <td><span class="badge ${estadoBadge}">${u.estado}</span></td>
+      <td class="text-end"><button class="btn btn-sm btn-outline-primary me-1" onclick="openEditRol(${u.id})"><i class="bi bi-pencil me-1"></i>Editar Rol</button><button class="btn btn-sm btn-outline-danger" onclick="openBaja(${u.id})"><i class="bi bi-person-x"></i></button></td>
+    </tr>`;
+  }).join('');
+}
+function openEditRol(id){
+  const u = state.usuarios.find(x=>x.id===id);
+  state.editingUserId=id;
+  document.getElementById('editRolNombre').textContent = u.nombre + ' ('+u.correo+')';
+  document.getElementById('editRolSelect').value = u.rol;
+  new bootstrap.Modal(document.getElementById('editRolModal')).show();
+}
+function guardarRol(){
+  const u = state.usuarios.find(x=>x.id===state.editingUserId);
+  u.rol = document.getElementById('editRolSelect').value;
+  bootstrap.Modal.getInstance(document.getElementById('editRolModal')).hide();
+  renderUsuarios();
+  showToast(`Rol de ${u.nombre} actualizado a ${u.rol}`,'success');
+}
+function openBaja(id){
+  const u = state.usuarios.find(x=>x.id===id);
+  state.editingUserId=id;
+  document.getElementById('bajaNombre').textContent = u.nombre;
+  const adminsActivos = state.usuarios.filter(x=>x.rol==='admin' && x.estado==='Activo').length;
+  const isLastAdmin = u.rol==='admin' && u.estado==='Activo' && adminsActivos<=1;
+  document.getElementById('bajaAlert').classList.toggle('d-none', !isLastAdmin);
+  document.getElementById('bajaConfirmBtn').disabled = isLastAdmin;
+  new bootstrap.Modal(document.getElementById('bajaModal')).show();
+}
+function confirmarBaja(){
+  const u = state.usuarios.find(x=>x.id===state.editingUserId);
+  u.estado = u.estado==='Activo' ? 'Inactivo' : 'Activo';
+  bootstrap.Modal.getInstance(document.getElementById('bajaModal')).hide();
+  renderUsuarios();
+  showToast(`${u.nombre} ahora está ${u.estado}`,'info');
+}
+function filterUsuarios(q){
+  const rows=document.querySelectorAll('#usuariosBody tr');
+  rows.forEach(r=>{ r.style.display = r.textContent.toLowerCase().includes(q.toLowerCase()) ? '' : 'none'; });
+}
+function addUser(e){
+  e.preventDefault();
+  const nombre=document.getElementById('newName').value;
+  const correo=document.getElementById('newMail').value;
+  const rol=document.getElementById('newRol').value;
+  state.usuarios.push({id:Date.now(), nombre, correo, rol, estado:'Activo'});
+  bootstrap.Modal.getInstance(document.getElementById('addUserModal')).hide();
+  renderUsuarios();
+  showToast('Usuario creado correctamente','success');
+  e.target.reset();
+}
+
+/* ========== COORDINADOR ========== */
+function renderMenuSemana(){
+  const tbody=document.getElementById('menuSemanaBody');
+  if(!tbody) return;
+  tbody.innerHTML = dias.map(d=>{
+    const m=state.menuSemana[d];
+    const badge = m.estado==='Publicado' ? 'badge-success-soft' : 'badge-warn-soft';
+    return `<tr>
+      <td><strong>${d}</strong></td>
+      <td><div style="font-weight:600; font-size:.85rem">${m.A}</div><div style="font-size:.75rem; color:var(--texto-muted)">${m.AIng}</div></td>
+      <td><div style="font-weight:600; font-size:.85rem">${m.B}</div><div style="font-size:.75rem; color:var(--texto-muted)">${m.BIng}</div></td>
+      <td><span class="badge ${badge}">${m.estado}</span></td>
+      <td class="text-end"><button class="btn btn-sm btn-outline-primary" onclick="openMenuModal('editar','${d}')"><i class="bi bi-pencil me-1"></i>Editar</button></td>
+    </tr>`;
+  }).join('');
+}
+function renderCoordResumen(){
+  const c=document.getElementById('coordResumenMenu');
+  if(!c) return;
+  c.innerHTML = dias.map(d=>{
+    const m=state.menuSemana[d];
+    return `<div class="col-md-6 col-lg-4"><div class="card p-3 h-100" style="border-radius:12px; background:var(--gris-card); border:1px solid var(--gris-borde)"><div style="font-weight:700; font-size:.85rem">${d} <span class="badge ${m.estado==='Publicado'?'badge-success-soft':'badge-warn-soft'} ms-1" style="font-size:.65rem">${m.estado}</span></div><div style="font-size:.78rem" class="mt-2"><strong>A:</strong> ${m.A}<br><strong>B:</strong> ${m.B}</div></div></div>`;
+  }).join('');
+}
+function openMenuModal(modo, dia){
+  const esEdicion = modo==='editar';
+  const targetDia = dia || 'Lunes';
+  state.editingMenuDia = targetDia;
+  document.getElementById('menuModalTitle').textContent = esEdicion ? 'Editar Menú — ' + targetDia : 'Cargar Menú';
+  const d = state.menuSemana[targetDia];
+  const sel = document.getElementById('menuDia');
+  sel.value = targetDia;
+  sel.disabled = esEdicion;
+  document.getElementById('menuAPlato').value = d ? d.A : '';
+  document.getElementById('menuAIng').value = d ? d.AIng : '';
+  document.getElementById('menuBPlato').value = d ? d.B : '';
+  document.getElementById('menuBIng').value = d ? d.BIng : '';
+  // Siempre abrir via JS para evitar doble backdrop y que Editar funcione
+  const modalEl = document.getElementById('menuModal');
+  // getOrCreate
+  let modal = bootstrap.Modal.getInstance(modalEl);
+  if(!modal) modal = new bootstrap.Modal(modalEl);
+  modal.show();
+}
+function guardarMenu(e){
+  e.preventDefault();
+  const dia=document.getElementById('menuDia').value;
+  state.menuSemana[dia]={
+    A:document.getElementById('menuAPlato').value,
+    AIng:document.getElementById('menuAIng').value,
+    B:document.getElementById('menuBPlato').value,
+    BIng:document.getElementById('menuBIng').value,
+    estado:'Publicado'
+  };
+  bootstrap.Modal.getInstance(document.getElementById('menuModal')).hide();
+  renderMenuSemana(); renderCoordResumen(); renderPedido();
+  showToast(`Menú de ${dia} guardado y publicado`,'success');
+}
+function renderCalendario(){
+  const grid=document.getElementById('calGrid');
+  if(!grid) return;
+  // Agosto 2026: empieza sábado (1 = sábado). Generar 31 días con offset
+  const offset = 5; // Lun=0 ... Dom=6, 1 Ago 2026 es sábado => offset 5
+  let html='';
+  for(let i=0;i<offset;i++) html+=`<div class="cal-day" style="visibility:hidden"></div>`;
+  for(let d=1; d<=31; d++){
+    const isWeekend = ( (offset + d -1) %7 ===5) || ((offset + d -1) %7 ===6);
+    const isFeriado = state.feriados.has(d);
+    const cls = isFeriado ? 'feriado' : isWeekend ? 'weekend' : '';
+    html+=`<div class="cal-day ${cls}" onclick="toggleFeriado(${d}, ${isWeekend})">${d}</div>`;
+  }
+  grid.innerHTML=html;
+}
+function toggleFeriado(d, isWeekend){
+  if(isWeekend){ showToast('Fines de semana no se pueden marcar como feriado','info'); return; }
+  if(state.feriados.has(d)) state.feriados.delete(d); else state.feriados.add(d);
+  renderCalendario();
+  showToast(state.feriados.has(d) ? `Día ${d} bloqueado como feriado` : `Feriado día ${d} eliminado`, state.feriados.has(d) ? 'danger' : 'success');
+}
+function clearFeriados(){ state.feriados.clear(); renderCalendario(); showToast('Feriados limpiados','info'); }
+function exportarAromas(){
+  showToast('Lista exportada para Aromas Light (Excel simulado) — 37 porciones','success');
+  // Simular descarga
+  const blob = new Blob(["Dia,Menu,Cantidad\nMiercoles,A,22\nMiercoles,B,15"], {type:'text/csv'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a'); a.href=url; a.download='pedidos_aromas_light_hoy.csv'; a.click(); URL.revokeObjectURL(url);
+}
+
+/* Fix backdrop oscurecido que queda al cerrar modal (Bootstrap + devTool z-index) */
+document.querySelectorAll('.modal').forEach(m=>{
+  m.addEventListener('hidden.bs.modal', ()=>{
+    // Si no queda ningún modal abierto, limpiar backdrops huérfanos y restaurar body
+    if(document.querySelectorAll('.modal.show').length===0){
+      document.querySelectorAll('.modal-backdrop').forEach(b=>b.remove());
+      document.body.classList.remove('modal-open');
+      document.body.style.removeProperty('overflow');
+      document.body.style.removeProperty('padding-right');
+    }
+  });
+});
+/* Init */
+renderAsistencia(); renderPedido(); renderUsuarios(); renderMenuSemana(); renderCoordResumen(); renderCalendario(); updateDash();
+</script>
+</body>
+</html>
